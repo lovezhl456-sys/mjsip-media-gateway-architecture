@@ -1,0 +1,18 @@
+flowchart LR
+    accTitle: 独立 OpenAI 语音兼容服务
+    N["语音中控 · SIP 5070<br/>9910 复述 · 9913 委派 · 9914 查单"]
+    V["原 SDK 协议<br/>9910 / 9914 · 腾讯 ASR<br/>三条线路 · 阿里 Token / TTS"]
+    C["语音兼容服务 · 18120<br/>鉴权、事件转换<br/>PCM 重采样"]
+    A["转写 · gpt-live-transcribe<br/>稳态结果映射回腾讯事件"]
+    T["合成 · gpt-realtime-2.1-mini<br/>回传 8 kHz PCM"]
+    L["9913 · GPT-Live / Luna<br/>语音决策与委派"]
+
+    N <--> V <--> C
+    C <-->|"PCM / 最终转写"| A
+    C <-->|"文本 / 音频"| T
+    N <-->|"9913 的 Live / Responses"| L
+
+    classDef compat stroke:#7762b0,stroke-width:2px
+    classDef provider stroke:#287a96
+    class C compat
+    class A,T,L provider

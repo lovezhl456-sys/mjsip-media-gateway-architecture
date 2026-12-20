@@ -1,0 +1,48 @@
+<svg viewBox="0 0 1280 720" width="1280" height="720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title-5 desc-5"><title id="title-5">级联模式把一次讲话拆成三步</title><desc id="desc-5">网关先切出一段语音，再完成识别、文本回复和合成。配置项 SPEECH_MODE=cascade。</desc><defs><style>
+svg { font-family: "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif; }
+
+text { fill: #2d3142; }
+.paper { fill: #f5f5f5; }
+.keyline { fill: #bf4520; }
+.mast { font-size: 12px; font-weight: 700; letter-spacing: .14em; }
+.folio, .source { font-size: 11px; fill: #5a6580; }
+.folio { letter-spacing: .08em; }
+.headline { font-size: 39px; font-weight: 700; letter-spacing: -.025em; }
+.intro { font-size: 15px; fill: #4f5d75; }
+.node-title, .note-title { font-size: 16px; font-weight: 650; }
+.sub { font-size: 13px; fill: #4f5d75; }
+.tag { font-size: 13px; font-weight: 650; fill: #4f5d75; }
+.edge-label { font-size: 13px; fill: #4f5d75; paint-order: stroke fill; stroke: #f5f5f5; stroke-width: 4px; stroke-linejoin: round; }
+.zone { fill: #ececec; stroke: #c5c8d0; }
+.node { fill: #fff; stroke: #a9afbc; }
+.external { fill: #edf1f8; stroke: #95a7c3; }
+.optional { fill: #f5f5f5; stroke: #7b8596; stroke-dasharray: 5 4; }
+.focal { fill: #f8eae5; stroke: #bf4520; stroke-width: 1.4; }
+.edge { fill: none; stroke: #4f5d75; stroke-width: 1.55; stroke-linecap: round; stroke-linejoin: round; }
+.media { stroke: #2e5aa8; stroke-width: 1.9; }
+.remote { stroke: #2e5aa8; }
+.return { stroke-dasharray: 5 4; }
+.accent { stroke: #bf4520; stroke-width: 2; }
+.rule { stroke: #bfc0c0; }
+.lifeline { stroke: #9ca6b8; stroke-dasharray: 5 5; }
+
+@media (prefers-color-scheme: dark) {
+  text { fill: #ecedf3; }
+  .paper { fill: #191e29; }
+  .keyline { fill: #f9a187; }
+  .folio, .source, .sub, .tag, .intro, .edge-label { fill: #bfc8d9; }
+  .edge-label { stroke: #191e29; }
+  .zone { fill: #232a38; stroke: #46546b; }
+  .node { fill: #253041; stroke: #64748b; }
+  .external { fill: #253348; stroke: #6f8db9; }
+  .optional { fill: #222a39; stroke: #8497b3; }
+  .focal { fill: #402e32; stroke: #f9a187; }
+  .edge { stroke: #a9bad3; }
+  .media, .remote { stroke: #90baff; }
+  .accent { stroke: #f9a187; }
+  .rule, .lifeline { stroke: #55647d; }
+  marker[id$="-signal"] path, marker[id$="-return"] path { fill: #a9bad3; }
+  marker[id$="-media"] path, marker[id$="-remote"] path { fill: #90baff; }
+  marker[id$="-accent"] path { fill: #f9a187; }
+}
+</style><marker id="p-5-signal" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="9" refY="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#4f5d75"/></marker><marker id="p-5-media" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="9" refY="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#2e5aa8"/></marker><marker id="p-5-remote" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="9" refY="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#2e5aa8"/></marker><marker id="p-5-return" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="9" refY="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#4f5d75"/></marker><marker id="p-5-accent" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="9" refY="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#bf4520"/></marker></defs><rect x="0" y="0" width="1280" height="720" rx="0" class="paper"/><rect x="44" y="30" width="4" height="18" rx="0" class="keyline"/><text x="59" y="44" class="mast" text-anchor="start">MJSIP MEDIA GATEWAY</text><text x="1236" y="44" class="folio" text-anchor="end">2026-11-18   /   05 of 07</text><text x="44" y="99" class="headline" text-anchor="start">级联模式把一次讲话拆成三步</text><text x="44" y="129" class="intro" text-anchor="start">网关先切出一段语音，再完成识别、文本回复和合成。配置项 SPEECH_MODE=cascade。</text><rect x="44" y="178" width="1192" height="264" rx="8" class="zone"/><text x="60" y="203" class="tag" text-anchor="start">CascadeSpeechCall · 每通电话独立收集语音段</text><rect x="64" y="256" width="200" height="103" rx="8" class="node"/><text x="80" y="284" class="node-title" text-anchor="start">本地语音分段</text><text x="80" y="308" class="sub" text-anchor="start">能量与尾部静音判断</text><text x="80" y="328" class="sub" text-anchor="start">把一段 PCM 封成 WAV</text><rect x="304" y="256" width="200" height="103" rx="8" class="external"/><text x="320" y="284" class="node-title" text-anchor="start">ASR · 转写</text><text x="320" y="308" class="sub" text-anchor="start">gpt-4o-mini-transcribe</text><text x="320" y="328" class="sub" text-anchor="start">POST /audio/transcriptions</text><rect x="544" y="256" width="200" height="103" rx="8" class="optional"/><text x="560" y="284" class="node-title" text-anchor="start">生成文本回复</text><text x="560" y="308" class="sub" text-anchor="start">可选 HTTP 业务回调</text><text x="560" y="328" class="sub" text-anchor="start">未配置时复述转写文本</text><rect x="784" y="256" width="200" height="103" rx="8" class="external"/><text x="800" y="284" class="node-title" text-anchor="start">TTS · 合成</text><text x="800" y="308" class="sub" text-anchor="start">gpt-4o-mini-tts · alloy</text><text x="800" y="328" class="sub" text-anchor="start">POST /audio/speech</text><rect x="1020" y="256" width="196" height="103" rx="8" class="focal"/><text x="1036" y="284" class="node-title" text-anchor="start">回放到电话</text><text x="1036" y="308" class="sub" text-anchor="start">24 kHz PCM → 8 kHz</text><text x="1036" y="328" class="sub" text-anchor="start">下行播放队列 → RTP</text><path d="M264 308 L304 308" class="edge remote" marker-end="url(#p-5-remote)"/><path d="M504 308 L544 308" class="edge signal" marker-end="url(#p-5-signal)"/><path d="M744 308 L784 308" class="edge remote" marker-end="url(#p-5-remote)"/><path d="M984 308 L1020 308" class="edge media" marker-end="url(#p-5-media)"/><line x1="44" y1="486" x2="1236" y2="486" class="rule"/><text x="44" y="520" class="note-title" text-anchor="start">什么时候提交 ASR</text><text x="44" y="544" class="sub" text-anchor="start">至少 6 个有声帧，尾部 20 个静音帧</text><text x="44" y="565" class="sub" text-anchor="start">或达到 12 秒长度时截段。</text><text x="452" y="520" class="note-title" text-anchor="start">业务能拿到什么</text><text x="452" y="544" class="sub" text-anchor="start">已绑定的 Agent 可接收 transcript。</text><text x="452" y="565" class="sub" text-anchor="start">SPEECH_REPLY_URL 接收并返回 {text}。</text><text x="849" y="520" class="note-title" text-anchor="start">TTS 播放</text><text x="849" y="544" class="sub" text-anchor="start">每次读 20 ms PCM，短尾帧补零。</text><text x="849" y="565" class="sub" text-anchor="start">响应正文受 35 秒截止时间约束。</text><text x="44" y="633" class="sub" text-anchor="start">模型联调用本地协议夹具 · 这份图描述源码数据流</text><line x1="44" y1="667" x2="1236" y2="667" class="rule"/><text x="44" y="692" class="source" text-anchor="start">CascadeSpeechCall.java:28–95, 107–184, 238–245 · SpeechBackendFactory.java:15–43 · application.yml:36–45</text><text x="1236" y="692" class="source" text-anchor="end">master · 70ffd35</text></svg>

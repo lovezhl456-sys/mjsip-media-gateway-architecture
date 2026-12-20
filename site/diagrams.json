@@ -1,0 +1,85 @@
+{
+  "date": "2026-11-21",
+  "revisions": {
+    "mjsip-media-gateway": "6ad1464",
+    "mjsip-call-test": "21608c9",
+    "speech-compat-gateway": "7fd0e40",
+    "RustPBX": "0.5.0"
+  },
+  "diagrams": [
+    {
+      "id": "overview",
+      "title": "系统总览",
+      "description": "FreeSWITCH 与 RustPBX 是两条可选的拨测入口。两者按被叫把通话送到同一个语音中控，三个 OpenAI 对照分机调用独立语音网关。",
+      "image": "diagrams/overview.svg?v=dual-switch"
+    },
+    {
+      "id": "browser",
+      "title": "浏览器拨测链路",
+      "description": "信令经 Nginx 转发，WebRTC 媒体直连所选交换机。FreeSWITCH 与 RustPBX 都把原分机号和 G.711 RTP 送到语音中控 5070。",
+      "image": "diagrams/browser.svg?v=dual-switch"
+    },
+    {
+      "id": "compatibility",
+      "title": "OpenAI 语音兼容",
+      "description": "独立 Spring Boot 服务把原 SDK 协议转换为 OpenAI 转写与合成。9913 仅替换 Agent 播报的 TTS，Live 和 Luna 仍由 MjSIP 直接调用。",
+      "image": "diagrams/compatibility.svg?v=unified-sip"
+    },
+    {
+      "id": "cascade",
+      "title": "级联与 Live 委托",
+      "figureTitle": "9900 流式级联",
+      "description": "9900 每通保持腾讯 ASR 流。网关收到稳态文本后登记业务轮次，再按句交给阿里 TTS。9902 的托管委派配置见下方。",
+      "image": "diagrams/streaming-cascade.svg?v=7e9b666"
+    },
+    {
+      "id": "live-client",
+      "title": "9903 Client 委派",
+      "figureTitle": "9903 双路出话与委派链路",
+      "description": "从浏览器沿箭头看 GPT-Live 持续收听、Client 委派和 Agent 播报。两路语音由播放状态机选择一路返回，虚线表示通过 Client 通知 Live 播报状态。",
+      "image": "diagrams/live-client.svg?v=7e9b666"
+    },
+    {
+      "id": "order",
+      "title": "9904 订单查询",
+      "description": "DTMF 与口述走各自的采集入口，最终都交给通话内的内置订单查询。9914 的两个语音后端改走兼容服务。",
+      "image": "diagrams/order.svg?v=3"
+    },
+    {
+      "id": "interpretation",
+      "title": "9905 MOSS 同传",
+      "description": "同传同时返回译音和字幕。译音沿电话下行返回，页面通过探针轮询当前通话的双语字幕。",
+      "image": "diagrams/interpretation.svg?v=3"
+    },
+    {
+      "id": "sip",
+      "title": "SIP 异步建呼与回收",
+      "description": "单 SIP 5070 按 Call-ID 将信令交给四个分片，再根据被叫选择路由。共享 UDP 独立恢复，通话结束后先回收媒体，再清理业务资源。",
+      "image": "diagrams/sip.svg?v=7e9b666"
+    },
+    {
+      "id": "rtp",
+      "title": "RTP 分片与双向 PCM",
+      "description": "RTP 和 RTCP 共用 Selector 池，同一通话固定在一个媒体分片。自动分配按配置范围查找端口，关闭时取消注册并直接关闭 UDP。",
+      "image": "diagrams/rtp.svg?v=7e9b666"
+    },
+    {
+      "id": "agent",
+      "title": "外部 Agent",
+      "description": "默认模式。Agent 绑定现有通话，接收音频和按键事件，负责识别、回复与合成，再回写 PCM。",
+      "image": "diagrams/agent.svg"
+    },
+    {
+      "id": "realtime",
+      "title": "Realtime 端到端",
+      "description": "每通电话有独立的模型 WebSocket。24 kHz PCM 经同一连接双向传输，网关按 response_id 归集模型返回的音频。",
+      "image": "diagrams/realtime.svg"
+    },
+    {
+      "id": "interrupt",
+      "title": "插话与打断",
+      "description": "打断会推进 generation，清理网关排队的旧音频。9903 由 Live 的新委派触发。拨测页收到打断事件后屏蔽下行，在同一音轨识别新播放边界后恢复。",
+      "image": "diagrams/interrupt.svg"
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+sequenceDiagram
+    accTitle: 单 SIP 入口的信令分片、异步建呼和分阶段清理
+    participant F as SIP 对端
+    participant U as UDP · 5070
+    participant S as MjSIP 信令分片
+    participant W as 有界建呼池
+    participant A as 本通话回调
+    participant T as 媒体清理池
+    participant B as 业务清理池
+    Note over U: UDP 接收失效时就绪降级<br/>独立线程尝试重绑原端口
+    F->>U: INVITE + SDP Offer
+    U->>S: 按 Call-ID 路由
+    Note over U,S: 默认四个分片，同一 Call-ID 始终落在同一个<br/>同一 UDP Socket 收发所有分片报文
+    Note over S: 按 Request-URI 的被叫选分机
+    alt 未配置的号码
+        S-->>F: 404
+    else SDP 无法协商
+        S-->>F: 488，尚未分配媒体
+    else 有效分机与 SDP
+        S->>W: 预留媒体名额，提交建呼
+        Note over W: 锁外解析 SDP，锁内分配端口与发布会话
+        W-->>S: 媒体和语音后端初始化结果
+        alt 接通
+            S-->>F: 200 OK + SDP Answer
+            F->>U: ACK
+            U->>S: 交给原分片
+            S-)A: 投递一次接通通知，传入分机保活配置
+            Note over S: 按本通分机的超时配置监控入站 RTP
+            Note over A: 启用所需保活，通知语音后端
+            F->>U: BYE
+            U->>S: 交给原分片
+            S-->>F: 200 OK
+        else 无容量或建呼超时
+            S-->>F: 503
+        else 接听前取消
+            F->>U: CANCEL
+            U->>S: 交给原分片
+            S-->>F: 200 CANCEL + 487 INVITE
+        end
+        opt 需要清理已分配的媒体
+            S-)T: 提交通话清理
+            Note over T: 停止接收回调，关闭 RTP／RTCP，归还媒体名额
+            opt 已创建业务会话
+                A-->>B: 旧回调退出后安排业务清理
+                Note over B: 业务清理结束后释放建呼登记<br/>异常仍上报
+            end
+        end
+    end

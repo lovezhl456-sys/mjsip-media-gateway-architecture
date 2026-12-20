@@ -1,0 +1,19 @@
+flowchart LR
+    accTitle: 9900 级联语音与业务流
+    R["电话媒体<br/>8 kHz PCM"]
+    ASR["腾讯实时 ASR<br/>每通一条识别会话"]
+    OPEN["ASR 建连池"]
+    CLOSE["ASR 关闭池"]
+    TURN["StreamingSpeechCall<br/>稳态文本建立业务轮次"]
+    B["本机 business-echo.py<br/>JSON-RPC 登记<br/>NDJSON 返回文本"]
+    TTS["阿里普通 TTS<br/>TTS 建连池，每句一次合成"]
+    TOKEN["Token 刷新池"]
+    P["统一播放队列<br/>边收 PCM 边发 RTP"]
+
+    R --> ASR --> TURN
+    OPEN -.->|建立连接| ASR
+    CLOSE -.->|挂断后关闭| ASR
+    TURN <-->|"start / delta / done"| B
+    TURN -->|分句| TTS -->|8 kHz PCM| P
+    TOKEN -.->|刷新凭据| TTS
+    TURN -.->|插话时取消旧任务| P

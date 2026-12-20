@@ -1,0 +1,13 @@
+flowchart LR
+    accTitle: 订单查询的按键和口述两条入口
+    R["主叫<br/>9904 / 9914"]
+    D["RTP telephone-event<br/># 确认 · * 清空"]
+    A["ASR SDK<br/>逐位口述 → 稳态文本"]
+    V["OrderLookup · 每通独立<br/>校验后 6 位 / 完整 13 位"]
+    S["本地模拟订单<br/>命中、未命中、长度错误"]
+    T["TTS SDK<br/>提示与查询结果"]
+    P["播放队列 → RTP"]
+
+    R -->|按键| D --> V
+    R -->|语音| A --> V
+    V --> S --> T --> P

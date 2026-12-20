@@ -1,0 +1,24 @@
+flowchart TB
+    accTitle: RTP、双向 PCM 与媒体分片就绪检查
+    P["FreeSWITCH 或 SIP 对端"]
+    U["共享 UDP Selector 池<br/>RTP／RTCP 各自轮询注册"]
+    T["会话所属 Media Core 调度分片<br/>独立 20 ms 周期 · 解码、分流、播放、编码"]
+    G["GatewaySession<br/>PCM／DTMF · 播放 generation"]
+    M["语音后端或 Agent"]
+    N["同一实例的其他调度分片<br/>各自推进 20 ms 周期"]
+    A["建呼<br/>搜索配置内的 RTP 端口，配对相邻 RTCP"]
+    C["媒体回收<br/>取消 Selector 注册，直接关闭 UDP"]
+    P -->|"上行 RTP／RTCP"| U
+    U -->|"本通 RTP"| T
+    U -->|"其他通话 RTP"| N
+    T -->|"8 kHz PCM／DTMF"| G
+    G -->|"上行音频"| M
+    M -->|"回复音频"| G
+    G -->|"下行 PCM"| T
+    T -->|"节拍化 G.711 RTP"| P
+    A -.->|"注册通道"| U
+    T -.->|"通话结束"| C
+    H["网关就绪检查<br/>共享 UDP 正常，至少一个媒体分片推进"]
+    U -.->|"所有 Selector 的轮询进度"| H
+    T -.->|"输出阶段进度"| H
+    N -.->|"各自输出阶段进度"| H

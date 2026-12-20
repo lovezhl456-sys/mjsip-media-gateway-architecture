@@ -1,0 +1,48 @@
+<svg viewBox="0 0 1280 720" width="1280" height="720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title-6 desc-6"><title id="title-6">端到端模式用一条长连接收发语音</title><desc id="desc-6">每通电话对应一个 Realtime WebSocket。服务端 VAD 判断用户讲话，模型直接返回语音。</desc><defs><style>
+svg { font-family: "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif; }
+
+text { fill: #2d3142; }
+.paper { fill: #f5f5f5; }
+.keyline { fill: #bf4520; }
+.mast { font-size: 12px; font-weight: 700; letter-spacing: .14em; }
+.folio, .source { font-size: 11px; fill: #5a6580; }
+.folio { letter-spacing: .08em; }
+.headline { font-size: 39px; font-weight: 700; letter-spacing: -.025em; }
+.intro { font-size: 15px; fill: #4f5d75; }
+.node-title, .note-title { font-size: 16px; font-weight: 650; }
+.sub { font-size: 13px; fill: #4f5d75; }
+.tag { font-size: 13px; font-weight: 650; fill: #4f5d75; }
+.edge-label { font-size: 13px; fill: #4f5d75; paint-order: stroke fill; stroke: #f5f5f5; stroke-width: 4px; stroke-linejoin: round; }
+.zone { fill: #ececec; stroke: #c5c8d0; }
+.node { fill: #fff; stroke: #a9afbc; }
+.external { fill: #edf1f8; stroke: #95a7c3; }
+.optional { fill: #f5f5f5; stroke: #7b8596; stroke-dasharray: 5 4; }
+.focal { fill: #f8eae5; stroke: #bf4520; stroke-width: 1.4; }
+.edge { fill: none; stroke: #4f5d75; stroke-width: 1.55; stroke-linecap: round; stroke-linejoin: round; }
+.media { stroke: #2e5aa8; stroke-width: 1.9; }
+.remote { stroke: #2e5aa8; }
+.return { stroke-dasharray: 5 4; }
+.accent { stroke: #bf4520; stroke-width: 2; }
+.rule { stroke: #bfc0c0; }
+.lifeline { stroke: #9ca6b8; stroke-dasharray: 5 5; }
+
+@media (prefers-color-scheme: dark) {
+  text { fill: #ecedf3; }
+  .paper { fill: #191e29; }
+  .keyline { fill: #f9a187; }
+  .folio, .source, .sub, .tag, .intro, .edge-label { fill: #bfc8d9; }
+  .edge-label { stroke: #191e29; }
+  .zone { fill: #232a38; stroke: #46546b; }
+  .node { fill: #253041; stroke: #64748b; }
+  .external { fill: #253348; stroke: #6f8db9; }
+  .optional { fill: #222a39; stroke: #8497b3; }
+  .focal { fill: #402e32; stroke: #f9a187; }
+  .edge { stroke: #a9bad3; }
+  .media, .remote { stroke: #90baff; }
+  .accent { stroke: #f9a187; }
+  .rule, .lifeline { stroke: #55647d; }
+  marker[id$="-signal"] path, marker[id$="-return"] path { fill: #a9bad3; }
+  marker[id$="-media"] path, marker[id$="-remote"] path { fill: #90baff; }
+  marker[id$="-accent"] path { fill: #f9a187; }
+}
+</style><marker id="p-6-signal" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="9" refY="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#4f5d75"/></marker><marker id="p-6-media" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="9" refY="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#2e5aa8"/></marker><marker id="p-6-remote" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="9" refY="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#2e5aa8"/></marker><marker id="p-6-return" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="9" refY="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#4f5d75"/></marker><marker id="p-6-accent" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="9" refY="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#bf4520"/></marker></defs><rect x="0" y="0" width="1280" height="720" rx="0" class="paper"/><rect x="44" y="30" width="4" height="18" rx="0" class="keyline"/><text x="59" y="44" class="mast" text-anchor="start">MJSIP MEDIA GATEWAY</text><text x="1236" y="44" class="folio" text-anchor="end">2026-11-18   /   06 of 07</text><text x="44" y="99" class="headline" text-anchor="start">端到端模式用一条长连接收发语音</text><text x="44" y="129" class="intro" text-anchor="start">每通电话对应一个 Realtime WebSocket。服务端 VAD 判断用户讲话，模型直接返回语音。</text><line x1="173" y1="220" x2="173" y2="576" class="lifeline"/><rect x="60" y="157" width="227" height="64" rx="8" class="node"/><text x="173" y="183" class="node-title" text-anchor="middle">GatewaySession</text><text x="173" y="204" class="sub" text-anchor="middle">PCM 输入 / 电话回放</text><line x1="638" y1="220" x2="638" y2="576" class="lifeline"/><rect x="501" y="157" width="274" height="64" rx="8" class="focal"/><text x="638" y="183" class="node-title" text-anchor="middle">RealtimeSpeechCall</text><text x="638" y="204" class="sub" text-anchor="middle">重采样、事件、response_id</text><line x1="1108" y1="220" x2="1108" y2="576" class="lifeline"/><rect x="989" y="157" width="238" height="64" rx="8" class="external"/><text x="1108" y="183" class="node-title" text-anchor="middle">OpenAI Realtime</text><text x="1108" y="204" class="sub" text-anchor="middle">gpt-realtime-2.1</text><path d="M638 256 L1108 256" class="edge remote" marker-end="url(#p-6-remote)"/><text x="873" y="245" class="edge-label" text-anchor="middle">session.update · 24 kHz PCM、VAD、音色</text><path d="M1108 303 L638 303" class="edge return" marker-end="url(#p-6-return)"/><text x="873" y="292" class="edge-label" text-anchor="middle">session.updated · 开始发送音频队列</text><path d="M173 352 L638 352" class="edge media" marker-end="url(#p-6-media)"/><text x="405" y="341" class="edge-label" text-anchor="middle">电话 PCM · 8 / 16 kHz</text><path d="M638 391 L1108 391" class="edge media" marker-end="url(#p-6-media)"/><text x="873" y="380" class="edge-label" text-anchor="middle">input_audio_buffer.append · 24 kHz PCM / Base64</text><path d="M1108 438 L638 438" class="edge remote" marker-end="url(#p-6-remote)"/><text x="873" y="427" class="edge-label" text-anchor="middle">response.created · 记录 ID 和 generation</text><path d="M1108 486 L638 486" class="edge media" marker-end="url(#p-6-media)"/><text x="873" y="475" class="edge-label" text-anchor="middle">response.output_audio.delta · 仅接收匹配的 ID</text><path d="M638 540 L173 540" class="edge accent" marker-end="url(#p-6-accent)"/><text x="405" y="529" class="edge-label" text-anchor="middle">output.play · 24 kHz / 每帧 20 ms</text><text x="44" y="611" class="note-title" text-anchor="start">模型回复收尾</text><text x="44" y="635" class="sub" text-anchor="start">正常完成时补齐短尾帧。取消或失败的响应丢弃残余音频。</text><text x="719" y="611" class="note-title" text-anchor="start">连接时机</text><text x="719" y="635" class="sub" text-anchor="start">模型 WebSocket 异步连接，SIP 接听有独立时序。</text><line x1="44" y1="667" x2="1236" y2="667" class="rule"/><text x="44" y="692" class="source" text-anchor="start">RealtimeSpeechCall.java:24–96, 135–166, 252–286 · GatewaySession.java:239–274 · application.yml:36–46</text><text x="1236" y="692" class="source" text-anchor="end">master · 70ffd35</text></svg>

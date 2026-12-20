@@ -1,0 +1,26 @@
+flowchart LR
+    accTitle: 浏览器拨测共用一个语音中控 SIP 端口
+    B["Chrome<br/>SIP.js · 话筒 / 测试音轨"]
+    N["Nginx · 8080"]
+    F["FreeSWITCH<br/>浏览器信令"]
+    R["RustPBX 0.5.0<br/>15866/ws · SIP 注册"]
+    G["一个语音中控 · SIP 5070<br/>由 Request-URI 被叫选择模式<br/>共享 RTP/RTCP 40000–40199"]
+    P["原分机 9900–9905<br/>复述 · 回声 · 委派 · 查单 · 同传"]
+    C["对照分机 9910 / 9913 / 9914<br/>经语音网关 18120 使用 OpenAI"]
+
+    B <-.->|"SIP WebSocket"| N
+    N <-.->|"sip · WS"| F
+    N <-.->|"WS 15866/ws"| R
+    B <-->|"ICE / DTLS-SRTP"| F
+    B <-->|"ICE / DTLS-SRTP"| R
+    F <-->|"SIP 分机号 · G.711 RTP"| G
+    R <-->|"SIP 分机号 · G.711 RTP"| G
+    G --> P
+    G --> C
+
+    classDef ingress stroke:#287a96
+    classDef gateway stroke:#c36c41,stroke-width:2px
+    classDef compat stroke:#7762b0
+    class B,N,F,R ingress
+    class G gateway
+    class C compat

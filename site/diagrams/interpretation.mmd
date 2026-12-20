@@ -1,0 +1,15 @@
+flowchart LR
+    accTitle: 9905 的同传音频和字幕
+    B["浏览器<br/>选输入和译出语言"]
+    F["FreeSWITCH<br/>转发 SIP 自定义头"]
+    G["MjSIP · 9905<br/>MossSpeechCall"]
+    M["MOSS 同传 WebSocket<br/>每通一位说话人"]
+    C["每通字幕快照<br/>sourceTurn 对齐 runId"]
+    P["电话下行<br/>合成译音与 RTP 发送回执"]
+
+    B -->|语言对与探针 ID| F --> G
+    G -->|16 kHz PCM| M
+    M -->|译音与字幕事件| G
+    G -->|原文和译文| C
+    C -.->|Nginx 转发轮询| B
+    G --> P

@@ -1,0 +1,26 @@
+flowchart LR
+    accTitle: MjSIP 三个服务的边界
+    B["Chrome<br/>拨号、探针与字幕"]
+    F["FreeSWITCH"]
+    R["RustPBX 0.5.0"]
+    G["语音中控 · SIP 5070<br/>按被叫分流 · RTP/RTCP · DTMF<br/>每通独立 GatewaySession"]
+    P["直接调用的语音后端<br/>腾讯 / 阿里 · GPT-Live / Luna · MOSS"]
+    E["本机拨测程序<br/>PCM 回声 Agent · 业务复述"]
+    C["语音兼容网关 · 18120<br/>腾讯 ASR / 阿里 Token 和 TTS 协议"]
+    O["OpenAI<br/>独立转写与合成会话"]
+
+    B <-->|"SIP / WebRTC"| F
+    B <-->|"SIP / WebRTC"| R
+    F <-->|SIP 被叫分机 + G.711 RTP| G
+    R <-->|SIP 被叫分机 + G.711 RTP| G
+    G <-->|"9900、9902–9905<br/>9913 的 Live / Luna"| P
+    G <-->|"9900 / 9901 / 9910"| E
+    G <-->|"9910 / 9913 / 9914"| C
+    C <-->|转写 / 合成| O
+
+    classDef ingress stroke:#287a96
+    classDef gateway stroke:#c36c41,stroke-width:2px
+    classDef compat stroke:#7762b0,stroke-width:2px
+    class B,F,R ingress
+    class G gateway
+    class C,O compat

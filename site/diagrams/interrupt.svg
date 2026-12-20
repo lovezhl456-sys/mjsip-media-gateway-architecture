@@ -1,0 +1,53 @@
+<svg viewBox="0 0 1280 720" width="1280" height="720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title-7 desc-7"><title id="title-7">插话时，网关怎样阻止旧音频继续播放</title><desc id="desc-7">generation 是会话的播放版本号。版本严格加 1，网关清掉排队旧帧，拦住迟到的旧版本音频。</desc><defs><style>
+svg { font-family: "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif; }
+
+text { fill: #2d3142; }
+.paper { fill: #f5f5f5; }
+.keyline { fill: #bf4520; }
+.mast { font-size: 12px; font-weight: 700; letter-spacing: .14em; }
+.folio, .source { font-size: 11px; fill: #5a6580; }
+.folio { letter-spacing: .08em; }
+.headline { font-size: 39px; font-weight: 700; letter-spacing: -.025em; }
+.intro { font-size: 15px; fill: #4f5d75; }
+.node-title, .note-title { font-size: 16px; font-weight: 650; }
+.sub { font-size: 13px; fill: #4f5d75; }
+.tag { font-size: 13px; font-weight: 650; fill: #4f5d75; }
+.edge-label { font-size: 13px; fill: #4f5d75; paint-order: stroke fill; stroke: #f5f5f5; stroke-width: 4px; stroke-linejoin: round; }
+.zone { fill: #ececec; stroke: #c5c8d0; }
+.node { fill: #fff; stroke: #a9afbc; }
+.external { fill: #edf1f8; stroke: #95a7c3; }
+.optional { fill: #f5f5f5; stroke: #7b8596; stroke-dasharray: 5 4; }
+.focal { fill: #f8eae5; stroke: #bf4520; stroke-width: 1.4; }
+.edge { fill: none; stroke: #4f5d75; stroke-width: 1.55; stroke-linecap: round; stroke-linejoin: round; }
+.media { stroke: #2e5aa8; stroke-width: 1.9; }
+.remote { stroke: #2e5aa8; }
+.return { stroke-dasharray: 5 4; }
+.accent { stroke: #bf4520; stroke-width: 2; }
+.rule { stroke: #bfc0c0; }
+.lifeline { stroke: #9ca6b8; stroke-dasharray: 5 5; }
+
+@media (prefers-color-scheme: dark) {
+  text { fill: #ecedf3; }
+  .paper { fill: #191e29; }
+  .keyline { fill: #f9a187; }
+  .folio, .source, .sub, .tag, .intro, .edge-label { fill: #bfc8d9; }
+  .edge-label { stroke: #191e29; }
+  .zone { fill: #232a38; stroke: #46546b; }
+  .node { fill: #253041; stroke: #64748b; }
+  .external { fill: #253348; stroke: #6f8db9; }
+  .optional { fill: #222a39; stroke: #8497b3; }
+  .focal { fill: #402e32; stroke: #f9a187; }
+  .edge { stroke: #a9bad3; }
+  .media, .remote { stroke: #90baff; }
+  .accent { stroke: #f9a187; }
+  .rule, .lifeline { stroke: #55647d; }
+  marker[id$="-signal"] path, marker[id$="-return"] path { fill: #a9bad3; }
+  marker[id$="-media"] path, marker[id$="-remote"] path { fill: #90baff; }
+  marker[id$="-accent"] path { fill: #f9a187; }
+}
+</style><marker id="p-7-signal" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="9" refY="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#4f5d75"/></marker><marker id="p-7-media" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="9" refY="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#2e5aa8"/></marker><marker id="p-7-remote" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="9" refY="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#2e5aa8"/></marker><marker id="p-7-return" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="9" refY="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#4f5d75"/></marker><marker id="p-7-accent" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="9" refY="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#bf4520"/></marker></defs><rect x="0" y="0" width="1280" height="720" rx="0" class="paper"/><rect x="44" y="30" width="4" height="18" rx="0" class="keyline"/><text x="59" y="44" class="mast" text-anchor="start">MJSIP MEDIA GATEWAY</text><text x="1236" y="44" class="folio" text-anchor="end">更新 · 2026-11-19</text><text x="44" y="99" class="headline" text-anchor="start">插话时，网关怎样阻止旧音频继续播放</text><text x="44" y="129" class="intro" text-anchor="start">generation 是会话的播放版本号。版本严格加 1，网关清掉排队旧帧，拦住迟到的旧版本音频。</text><text x="44" y="172" class="tag" text-anchor="start">什么会触发打断</text><text x="894" y="172" class="tag" text-anchor="start">版本切换后做什么</text><rect x="44" y="198" width="260" height="88" rx="8" class="external"/><text x="60" y="226" class="node-title" text-anchor="start">外部请求</text><text x="60" y="250" class="sub" text-anchor="start">Agent JSON interrupt</text><text x="60" y="270" class="sub" text-anchor="start">或 REST POST …/interrupt</text><rect x="44" y="319" width="260" height="88" rx="8" class="node"/><text x="60" y="347" class="node-title" text-anchor="start">级联检测</text><text x="60" y="371" class="sub" text-anchor="start">本地检测到起声，且</text><text x="60" y="391" class="sub" text-anchor="start">上一轮任务仍在运行</text><rect x="44" y="440" width="260" height="88" rx="8" class="external"/><text x="60" y="468" class="node-title" text-anchor="start">Realtime 服务端 VAD</text><text x="60" y="492" class="sub" text-anchor="start">input_audio_buffer.</text><text x="60" y="512" class="sub" text-anchor="start">speech_started</text><rect x="443" y="310" width="314" height="106" rx="8" class="focal"/><text x="459" y="338" class="node-title" text-anchor="start">GatewaySession</text><text x="459" y="362" class="sub" text-anchor="start">在会话锁中推进 generation</text><text x="459" y="382" class="sub" text-anchor="start">例如 g=7 → g=8</text><rect x="894" y="198" width="342" height="88" rx="8" class="node"/><text x="910" y="226" class="node-title" text-anchor="start">清理本地播放</text><text x="910" y="250" class="sub" text-anchor="start">清 PCM 拼帧缓存、播放帧队列</text><text x="910" y="270" class="sub" text-anchor="start">以及 Media Core 尚未消费的输入</text><rect x="894" y="319" width="342" height="88" rx="8" class="node"/><text x="910" y="347" class="node-title" text-anchor="start">中断内置后端</text><text x="910" y="371" class="sub" text-anchor="start">级联取消执行中的任务</text><text x="910" y="391" class="sub" text-anchor="start">Realtime 对当前响应发 response.cancel</text><rect x="894" y="440" width="342" height="88" rx="8" class="node"/><text x="910" y="468" class="node-title" text-anchor="start">通知已绑定的 Agent</text><text x="910" y="492" class="sub" text-anchor="start">发 generation_changed</text><text x="910" y="512" class="sub" text-anchor="start">删掉 Agent 发送队列里的旧音频</text><path d="M304 242 H366 Q374 242 374 250 V327 Q374 335 382 335 H443" class="edge signal" marker-end="url(#p-7-signal)"/><path d="M304 363 L443 363" class="edge signal" marker-end="url(#p-7-signal)"/><path d="M304 484 H366 Q374 484 374 476 V399 Q374 391 382 391 H443" class="edge signal" marker-end="url(#p-7-signal)"/><path d="M757 335 H818 Q826 335 826 327 V250 Q826 242 834 242 H894" class="edge signal" marker-end="url(#p-7-signal)"/><path d="M757 363 L894 363" class="edge signal" marker-end="url(#p-7-signal)"/><path d="M757 391 H818 Q826 391 826 399 V476 Q826 484 834 484 H894" class="edge signal" marker-end="url(#p-7-signal)"/><path d="M600 458 V416" class="edge accent" marker-end="url(#p-7-accent)"/>
+<rect x="443" y="458" width="314" height="84" rx="8" class="node"/>
+<text x="459" y="483" class="node-title">9903 · Live 发起新委派</text>
+<text x="459" y="506" class="sub">session.delegation.created</text>
+<text x="459" y="527" class="sub">清旧 Agent 队列，取消旧任务</text>
+<line x1="44" y1="567" x2="1236" y2="567" class="rule"/><text x="44" y="592" class="note-title" text-anchor="start">迟到帧</text><text x="44" y="616" class="sub" text-anchor="start">旧 generation 在下行入口被丢弃。Realtime 也按 response_id 过滤迟到分片。</text><text x="44" y="640" class="note-title" text-anchor="start">已发出的 RTP 由对端播放缓冲决定何时停声。</text><line x1="44" y1="667" x2="1236" y2="667" class="rule"/><text x="44" y="692" class="source" text-anchor="start">GatewaySession.java · MediaCorePcmSource.java · CascadeSpeechCall.java · RealtimeSpeechCall.java · LiveClientDialogue.java · LivePlayback.java</text><text x="1236" y="692" class="source" text-anchor="end">master · 70ffd35</text></svg>

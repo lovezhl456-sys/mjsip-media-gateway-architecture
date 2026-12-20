@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="当前 MjSIP 媒体网关、浏览器拨测站和 OpenAI 语音兼容服务的架构、分机和实现说明。">
+  <title>MjSIP 媒体网关架构图</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css?v=deployment">
+  <script src="./theme.js?v=deployment" defer></script>
+  <script src="./viewer.js?v=deployment" defer></script>
+</head>
+<body>
+  <header class="bar">
+    <div class="bar-inner">
+      <a class="home" href="/">← 本地导航</a>
+      <label class="theme-field">
+        <span>外观</span>
+        <select id="theme" aria-label="外观">
+          <option value="system">跟随系统</option>
+          <option value="light">浅色</option>
+          <option value="dark">深色</option>
+        </select>
+      </label>
+    </div>
+  </header>
+  <main>
+    <header class="page-heading">
+      <p class="project">mjsip-media-gateway</p>
+      <h1>语音网关架构图</h1>
+      <p class="revision" id="revision"></p>
+      <div class="switch-picker">
+        <label for="sip-switch">拨测入口</label>
+        <select id="sip-switch">
+          <option value="fs">FreeSWITCH</option>
+          <option value="rustpbx">RustPBX 0.5.0</option>
+        </select>
+        <a href="/mjsip-call-test/?route=9901#call-heading">打开 9901 回声拨测 ↗</a>
+        <a href="./deployment.html">部署方案 →</a>
+      </div>
+    </header>
+    <noscript><p>开启 JavaScript 可以切换和缩放。<a href="./diagrams/overview.svg?v=unified-sip">查看系统总览</a>。</p></noscript>
+    <p id="load-error" class="error" role="alert" hidden></p>
+    <div class="layout" id="reader" hidden>
+      <nav class="contents" aria-label="架构图目录">
+        <h2>图目录</h2>
+        <ol class="chapters" id="chapters"></ol>
+      </nav>
+      <section class="workspace" aria-labelledby="figure-name">
+        <header class="figure-top">
+          <div class="figure-heading">
+            <h2 id="figure-name"></h2>
+            <span id="position" class="position"></span>
+          </div>
+          <div class="actions" role="group" aria-label="图纸缩放">
+            <button type="button" id="zoom-out" class="icon-button" aria-label="缩小" title="缩小">−</button>
+            <button type="button" id="fit" class="fit-button" title="适合宽度" aria-label="适合宽度">适合宽度</button>
+            <button type="button" id="zoom-in" class="icon-button" aria-label="放大" title="放大">+</button>
+          </div>
+        </header>
+        <div id="viewport" class="viewport" role="region" aria-label="架构图画布" tabindex="0">
+          <img id="diagram-image" width="1280" height="720" draggable="false" alt="">
+          <p id="image-error" class="error" role="alert" hidden>图纸载入失败，可刷新重试。</p>
+        </div>
+        <p id="pan-hint" class="pan-hint" hidden>可在图内拖动或滑动，查看放大后的细节。</p>
+        <div class="figure-bottom">
+          <p id="description"></p>
+          <a id="open-svg" class="source-link" target="_blank" rel="noopener">打开 SVG ↗</a>
+        </div>
+        <article class="browser-notes" data-figures="overview" aria-labelledby="services-heading" hidden>
+          <header class="notes-heading">
+            <h3 id="services-heading">三个服务各自负责什么</h3>
+            <a href="/mjsip-call-test/">打开拨测页 ↗</a>
+          </header>
+          <dl class="route-grid service-grid">
+            <div>
+              <dt>浏览器拨测站</dt>
+              <dd><code>mjsip-call-test</code></dd>
+              <dd>页面负责拨号、送测、返听与字幕。Nginx 转发 SIP WebSocket 和探针 HTTP。FreeSWITCH 与 RustPBX 都可终止 WebRTC，按被叫分机桥接到语音中控 SIP 5070。</dd>
+            </div>
+            <div>
+              <dt>语音中控</dt>
+              <dd><code>mjsip-media-gateway</code></dd>
+              <dd>MjSIP 管 SIP 事务，有界工作池处理建呼，媒体和模型各有清理工作池。Media Core 按通话分配媒体调度分片，处理 G.711 RTP／RTCP、DTMF 与 PCM。每通 <code>GatewaySession</code> 按 SIP Request-URI 的被叫号码选择语音后端，统一管理播放、中断和回收。</dd>
+            </div>
+            <div>
+              <dt>语音网关</dt>
+              <dd><code>speech-compat-gateway</code> · HTTP/WS 18120</dd>
+              <dd>独立进程，兼容现有腾讯 ASR 和阿里普通 TTS SDK。OpenAI 对照分机通过它使用转写和合成。</dd>
+            </div>
+          </dl>
+          <p class="verification"><strong>网关模式</strong> 九条分机复用同一套媒体网关。代码还保留基础 HTTP <code>cascade</code>、OpenAI <code>realtime</code> 和 MOSS 对话 <code>moss-realtime</code>，当前拨测表未单独分配号码。</p>
+          <p class="notes-source browser-links">
+            <a href="#browser">浏览器拨测链路</a>
+            <a href="#sip">SIP 异步建呼</a>
+            <a href="#rtp">RTP 分片</a>
+            <a href="#live-client">9903 双路播报与打断</a>
+            <a href="#compatibility">独立兼容服务</a>
+            <a href="./diagrams/overview.mmd" download>Mermaid 源码</a>
+          </p>
+        </article>
+        <article class="browser-notes" data-figures="cascade" aria-labelledby="cascade-details" hidden>
+          <header class="notes-heading">
+            <h3 id="cascade-details">9900 流式级联</h3>
+            <a href="/mjsip-call-test/?route=9900#call-heading">用 9900 拨测 ↗</a>
+          </header>
+          <p class="shared-path">腾讯 ASR 提供稳态结果。网关以 <code>speech.reply.start</code> 开一轮业务请求，再读取 NDJSON。收到完整短句便交给阿里普通 TTS，业务结束时提交剩余文本。新一轮会取消旧业务与合成，已排队的旧音频按播放代次清理。</p>
+          <p class="notes-source browser-links">
+            <a href="#compatibility">9910 OpenAI 对照路径</a>
+            <a href="./diagrams/streaming-cascade.mmd" download>Mermaid 源码</a>
+            <a href="./diagrams/cascade.svg" target="_blank" rel="noopener">基础 HTTP cascade 模式 ↗</a>
+          </p>
+          <p class="shared-path">流式级联与查单路由分别调度 ASR 建连、TTS 建连、ASR 关闭及 Token 刷新。取消时移除该通话尚未执行的 SDK 任务。<code>speech_gateway_streaming_sdk_*</code> 指标按路由和阶段展示处理进度。</p>
+          <section class="live-notes" aria-labelledby="live-heading">
+            <h3 id="live-heading">9902 如何委托</h3>
+            <ol class="call-flow">
+              <li><strong>网关建立 Live 会话。</strong> 每通电话独立连接 <code>/v1/live/sessions</code>，发送 <code>session.start</code>，收到 <code>session.started</code> 后再应答 SIP。<code>session.input_audio.append</code> 以 20 ms 一帧送 24 kHz PCM，缺帧时补静音。</li>
+              <li><strong>GPT-Live-1 决定何时委托。</strong> 核对、清单、改约和备注由会话 Prompt 引导。OpenAI 通过原生 Responses 委托把相关通话上下文交给 GPT-6 Luna，再把结果交回语音模型。Responses 调用由 OpenAI 托管。模拟订单由后端 Prompt 提供，配置没有注册业务工具。</li>
+              <li><strong>GPT-Live-1 说出结果。</strong> 网关记录 <code>session.delegation.created</code> 及 <code>response.event</code> 内的 <code>response.completed</code>，另将 <code>session.output_audio.delta</code> 的 PCM 转回电话 RTP。挂断时发送 <code>session.close</code>，最多等 5 秒接收 <code>session.closed</code>。</li>
+            </ol>
+
+            <details class="wire-settings">
+              <summary>查看 <code>session.start</code> 中的实际配置字段</summary>
+              <p>以下节选省略两段 <code>instructions</code> 和事件 ID。<code>acknowledgement_delay_ms</code> 是请求自动口头确认前的等待时间。</p>
+              <pre><code>{
+  "type": "session.start",
+  "session": {
+    "model": "gpt-live-1",
+    "audio": {
+      "format": { "type": "audio/pcm", "rate": 24000 },
+      "output": { "voice": "marin" }
+    },
+    "delegation": {
+      "type": "responses",
+      "acknowledgement_delay_ms": 800,
+      "responses": {
+        "model": "gpt-6-luna",
+        "reasoning": { "effort": "none" }
+      }
+    }
+  }
+}</code></pre>
+            </details>
+
+            <div class="prompt-grid" aria-label="两段实际 Prompt">
+              <details class="prompt-block">
+                <summary>
+                  <strong>GPT-Live-1 的 Prompt 原文</strong>
+                  <code>session.instructions</code>
+                </summary>
+                <pre id="live-voice-prompt">你是电话订单测试助手，用普通话回答。把核对、长清单、改约、备注请求都委托给后端，
+依据后端结果口头回答。读长清单时逐项读清楚。用户插话时停下并听完，优先回答新请求。
+用户先开口。直接回答本轮请求。核对、改约或追加备注只说一句。改约时复述准确时间和地址。
+确认备注时先说备注原话。被打断的清单到此结束，只有用户重新要求时才继续读。
+不重复上一轮答案，不追问用户还有什么事。只处理模拟订单。</pre>
+              </details>
+              <details class="prompt-block">
+                <summary>
+                  <strong>GPT-6 Luna 的 Prompt 原文</strong>
+                  <code>session.delegation.responses.instructions</code>
+                </summary>
+                <pre id="live-backend-prompt">处理虚构订单 QX7042，初始为周五下午三点半送到三号楼。
+根据当前会话中的请求核对订单、整理清单、确认最近一次改约和追加备注。
+用户要求读清单时，逐项给出两台白色空气净化器、三盒替换滤芯、一套墙面安装支架、
+两根三米长的延长线、四盒无香清洁布、五个电缆收纳夹和六块备用密封垫，供语音助手按顺序朗读。
+保留最近一次确认的时间地址与送货备注。每次只返回当前请求需要口头确认的信息。
+无须工具，所有变更仅供本次模拟。</pre>
+              </details>
+            </div>
+            <p class="verification"><strong>实拨结果</strong> 2026-11-18 同一通浏览器呼叫完成四次委托，返听确认了改约时间和送货备注。插话后仍有旧清单片段，地址复述仍未稳定通过。</p>
+            <p class="notes-source">实现位于 <code>LiveSpeechCall.buildStartEvent()</code>。<a href="https://developers.openai.com/api/docs/guides/live-delegation#configure-responses-delegation">OpenAI Responses 委托指南 ↗</a></p>
+          </section>
+        </article>
+        <article class="browser-notes" data-figures="order" aria-labelledby="order-details" hidden>
+          <header class="notes-heading">
+            <h3 id="order-details">9904 与 9914 如何查单</h3>
+            <a href="/mjsip-call-test/?route=9904#call-heading">用 9904 拨测 ↗</a>
+          </header>
+          <ol class="call-flow">
+            <li>接通时合成采集提示。按键走 RTP <code>telephone-event</code>，<code>#</code> 确认，<code>*</code> 清空。口述按逐位数字识别并规范化。按键缓冲有内容时优先处理按键。</li>
+            <li>每通电话各有一个 <code>OrderLookup</code>。内置模拟订单提供命中、找不到或长度错误三类播报，同一通可继续查。9914 复用这套查询逻辑，ASR 和 TTS 使用 <a href="#compatibility">兼容服务</a>。</li>
+          </ol>
+          <p class="verification"><strong>已有验收</strong> 9904 修复版浏览器实拨覆盖口述后 6 位、完整 13 位与按键后 6 位命中，且挂断后会话归零。</p>
+          <p class="notes-source browser-links"><a href="/mjsip-call-test/?route=9914#call-heading">用 9914 对照拨测 ↗</a><a href="./diagrams/order.mmd" download>Mermaid 源码</a></p>
+        </article>
+        <article class="browser-notes" data-figures="interpretation" aria-labelledby="interpretation-details" hidden>
+          <header class="notes-heading">
+            <h3 id="interpretation-details">9905 的译音与字幕</h3>
+            <a href="/mjsip-call-test/?case=moss-interpret-zh-en#call-heading">用 9905 拨测 ↗</a>
+          </header>
+          <ol class="call-flow">
+            <li>页面拨号时把语言对和探针 ID 放进 <code>X-Mjsip-Translation</code> 与 <code>X-Mjsip-Probe</code>，由 FreeSWITCH 转发。浏览器默认中译英，直接 SIP 拨号省略语言头时默认英译中。同一种语言或未知语言代码返回 SIP 488。</li>
+            <li>网关按通话建立 MOSS 同传 WebSocket，以 16 kHz PCM 上行。返回译音经播放队列编码为电话 RTP，成功发包驱动译音回执。</li>
+            <li>字幕在独立的 HTTP 轮询路径返回。网关用 <code>sourceTurn</code> 和 <code>runId</code> 对齐原文和多段译文，挂断时回收快照。</li>
+          </ol>
+          <p class="verification"><strong>已有验收</strong> 复用原同传线路的浏览器云端验收覆盖中译英、英译中和手机视口中译日。当前同传分机为 9905。</p>
+          <p class="notes-source"><a href="./diagrams/interpretation.mmd" download>Mermaid 源码</a></p>
+        </article>
+        <article class="browser-notes" data-figures="compatibility" aria-labelledby="compatibility-details" hidden>
+          <header class="notes-heading">
+            <h3 id="compatibility-details">三个 OpenAI 对照分机</h3>
+            <a href="/mjsip-call-test/?route=9910#call-heading">打开对照拨测 ↗</a>
+          </header>
+          <p class="shared-path">兼容服务在 <code>127.0.0.1:18120</code> 受理签名鉴权、阿里 <code>CreateToken</code> 和 ASR／TTS WebSocket。它把电话侧 8 kHz PCM 转为转写所需的 24 kHz PCM，再将合成结果转换回 8 kHz PCM。同一个语音中控按分机处理 SIP 和 RTP，并独立维护每通的业务轮次。</p>
+          <dl class="route-grid service-grid">
+            <div><dt><span>9910 ↔ 9900</span></dt><dd>更换识别与合成，保留本机复述程序。</dd></div>
+            <div><dt><span>9913 ↔ 9903</span></dt><dd>仅更换 Agent 的合成，Live 与 Luna 调用保持直连。</dd></div>
+            <div><dt><span>9914 ↔ 9904</span></dt><dd>更换口述识别与语音合成，复用网关内 DTMF 和模拟查询。</dd></div>
+          </dl>
+          <p class="verification"><strong>已有验收 · 2026-11-19</strong> 直连和隔离 FreeSWITCH 夹具通过。9910 两批云端拨测的 30 个成功样本首播 P95 为 7.602 秒，插话停声候选 P95 为 4.525 秒，均超出目标。9900 同批未取得可用基线。9913 和 9914 的实拨有成功样本，也分别出现过缺失播放边界和采集窗口内无返听。</p>
+          <p class="notes-source browser-links"><a href="/mjsip-call-test/?case=openai-client-single#probe-heading">9913 委派案例 ↗</a><a href="/mjsip-call-test/?route=9914#call-heading">9914 订单拨测 ↗</a><a href="./diagrams/compatibility.mmd" download>Mermaid 源码</a></p>
+        </article>
+        <article class="browser-notes" data-figures="sip" aria-labelledby="sip-async-details" hidden>
+          <h3 id="sip-async-details">按被叫分流、建呼与资源回收</h3>
+          <ol>
+            <li>FreeSWITCH 将九条分机桥接到同一个 SIP/UDP 端口 <code>5070</code>。语音中控用初次 <code>INVITE</code> 的 Request-URI 用户部分查 <code>gateway.routing.routes</code>，选定本通话的语音模式和供应商配置。未配置的被叫返回 <code>404</code>，不占用媒体端口。</li>
+            <li>单 UDP Socket 接收报文，以 Call-ID 固定到同一信令分片。<code>SIP_SIGNALING_SHARDS</code> 默认 4。UDP 失效期间降级就绪状态，由独立执行器尝试恢复原端口。停服时停止分派新报文，保留已入队挂断的应答通道。</li>
+            <li>有效 <code>INVITE</code> 预留一个媒体名额，由建呼工作线程分配端口。默认建呼池有 4 个工作线程和 128 个排队位，SIP 和 REST 共用 RTP 容量。默认 <code>40000–40199</code> 提供 100 个端口对。</li>
+            <li>本地初始化含排队默认允许 2 秒，SIP 最终应答预算默认 15 秒，另计显式应答延迟。容量不足、队列满或建呼超时时返回 <code>503</code>。</li>
+            <li><code>ACK</code> 后，信令线程按本通分机的 RTP 超时设置开始监控，并把一次接通通知和分机保活设置投递到该通话的媒体回调线程。模型接通处理不会阻塞独立 SIP 请求。</li>
+            <li>应答前的 <code>CANCEL</code> 使在途建呼失效。挂断或迟到的媒体对象由媒体清理池回收，确认 RTP／RTCP 关闭后归还媒体名额。旧回调退出后，另一个工作池清理模型、Agent 和业务资源。业务清理调用结束时释放会话 ID 与 Call-ID，异常仍会记录。媒体关闭失败时保留相关名额。</li>
+            <li>媒体关闭、等待回调和业务清理超过 2 秒分别计数。业务清理积压也有容量上限。</li>
+          </ol>
+          <p class="notes-source browser-links"><a href="#browser">查看九条拨测分机</a><a href="#rtp">查看媒体调度分片</a><a href="./diagrams/sip.mmd" download>Mermaid 源码</a></p>
+        </article>
+        <article class="browser-notes" data-figures="rtp" aria-labelledby="media-shard-details" hidden>
+          <h3 id="media-shard-details">一个通话使用同一个调度分片</h3>
+          <p class="shared-path">默认启用 1 个分片，可用 <code>MEDIA_SCHEDULER_SHARDS</code> 选 2 或 4，受 JVM 可见 CPU 数约束。建呼时选择占用较低、输出阶段仍在推进的分片。各分片独立推进 20 ms 调度周期，实例内的 UDP 管理器和端口池共享。</p>
+          <p class="shared-path"><code>/healthz</code> 和 <code>/actuator/health/readiness</code> 要求 SIP、建呼服务、共享 UDP 和至少一个媒体分片可用。共享调度器停止时立即返回 503，任一 UDP Selector 连续 2 秒没有完成轮询也会触发 503。端口池正常满载时，<code>/healthz</code> 保持 HTTP 200 并显示 <code>acceptingNewCalls: false</code>。</p>
+          <p class="shared-path">自动分配按配置池的候选数量搜索 RTP 端口。当前 SIP 媒体路径使用相邻 RTCP 端口，无法配对的 SDP 在分配媒体前返回 488。回收时取消 UDP Selector 注册并直接关闭通道。</p>
+          <p class="verification"><strong>媒体内核长稳</strong> 本机四分片的 160 路双向 RTP 持续 30 分钟，下行序号无缺口，收包间隔 P99 为 31.5 ms。该项使用扩大后的端口池和本机回环。</p>
+          <p class="notes-source browser-links"><a href="#sip">查看 SIP 建呼和回收</a><a href="./diagrams/rtp.mmd" download>Mermaid 源码</a></p>
+        </article>
+        <article class="browser-notes" data-figures="overview sip rtp" aria-labelledby="gateway-load-results" hidden>
+          <h3 id="gateway-load-results">本机联合验收</h3>
+          <p class="verification"><strong>Live 混跑</strong> 使用 130 对端口与本机模型夹具，100 路 Live 持续双向有声，同时每秒发起 20 次短呼。两轮各 45 秒，1,800 次短呼均成功。延长至五分钟后，6,000 次短呼均成功，建呼 P99 为 7.94 ms，RTP 序列无缺口，挂断后媒体名额用量归零。</p>
+          <p class="verification"><strong>架构加固专项</strong> 故障注入时，某通媒体回调持锁，独立 OPTIONS 仍收到 200。两个模型关闭同时阻塞时，第三通仍可接听和挂断。四分片混跑 60 秒，50 路双向 G.711 与 1,200 次短呼叫并行，含 189 次计划内取消，意外失败为 0。</p>
+          <p class="verification"><strong>建呼锁对照</strong> SDP 解析移出临界区，端口分配和会话发布保留互斥。相同配置三轮的锁等待 P95 中位数由 3.02 ms 降至 2.23 ms。每组 21 批 100 通的 SIP 应答 P95 中位数由 47.49 ms 到 45.87 ms，两组区间重叠。</p>
+          <p class="verification"><strong>单端口拨测记录</strong> 单端口拨测中，9900 与 9910 同时通话，各收到三轮有声复述。9901 三频回声和 9914 按键查单通过。9913 单轮委派首次等待播放边界超时，重拨后通过。</p>
+          <p class="verification">媒体分片与异步建呼的独立压测使用本机语音协议夹具。100 通突发全部接通，INVITE 至 200 OK 的 P95 为 55.36 ms。50 路双向 RTP 与每秒 20 次短呼叫并行 30 分钟，36,000 次短呼叫零失败。注入 122 ms 混音停顿时，其他分片的 37 路最大下行包间隔为 28.88 ms。</p>
+        </article>
+        <article class="browser-notes" data-figures="rtp" aria-labelledby="rtcp-details" hidden>
+          <h3 id="rtcp-details">当前构建的 RTCP SDES 修复</h3>
+          <p class="shared-path">构建网关时在临时 Media Core 副本应用补丁，按 RTCP 子包长度、声明的 SDES 块数和 32 位对齐边界解析。9904 同场景实拨的数组越界由 26 次降为 0 次，保留查询回放和挂断回收。</p>
+        </article>
+        <article class="browser-notes" data-figures="live-client" aria-labelledby="live-client-details" hidden>
+          <header class="notes-heading">
+            <h3 id="live-client-details">从用户开口到听到回复</h3>
+            <a href="/mjsip-call-test/?route=9903#call-heading">用 9903 拨测 ↗</a>
+          </header>
+          <ol class="call-flow">
+            <li><strong>Live 保持收听。</strong> 用户经 WebRTC、FreeSWITCH 和 G.711 RTP 到达网关，网关将 24 kHz PCM 持续发给 Live，Agent 正在播报时也保持上行。Live 可直接答话。</li>
+            <li><strong>Live 发起委派。</strong> <code>session.delegation.created</code> 携带委派 ID 和时间位置。Client 按本通电话收集 <code>session.input_transcript.delta</code> 和前序业务结果，将文本交给 GPT-6 Luna。常规委派等转写平稳 300 ms，最长 1.5 秒。打断旧任务的委派保留完整的 1.5 秒接收窗口，按时间间隔分开前面的附和与本轮请求。缺少可用转写时，请 Live 引导用户重说。</li>
+            <li><strong>Agent 拿到文本，按句调阿里 TTS。</strong> 等待时 Live 可以出话。Agent 首帧到达时，播放状态机清掉排队的 Live 音频，切给 Agent，并丢弃播报期间的 Live 下行 PCM。</li>
+            <li><strong>明确改口触发新委派。</strong> 例如「等一下，改到星期日」，由 Live 决定是否重新委派。收到新委派，网关立即清掉旧 Agent 队列、取消旧工作，以委派 ID 和播放代次过滤迟到音频，再处理新需求。拨测页收到打断事件后屏蔽下行，识别同一音轨中的新播放标记后恢复，并滤掉标记本身。普通「嗯」在实际拨测中没有触发新委派。</li>
+            <li><strong>把已播结果放回 Live 上下文。</strong> 开始、播完、打断均经 <code>session.instructions.append</code> 告知 Live，结束时附上完整送到 RTP 发送端的句子。网关按 <code>client_event_id</code> 匹配回执，交接最多等 2 秒。Luna 的会话历史也只记录已完整送出的助手句子。挂断后清理会话、任务和播放状态。</li>
+          </ol>
+          <p class="shared-path">每条 Live 路由设四个音频调度分片，同一通话固定在其中一个。音频仍按 20 ms 发送，定时器恢复时按入队年龄淘汰已等待至少 120 ms 的旧帧。取消委派立即释放尚未执行的任务名额。</p>
+          <dl class="route-grid">
+            <div>
+              <dt>9902 · 托管委派</dt>
+              <dd>OpenAI 将任务交给 Luna，GPT-Live 播报业务结果。</dd>
+            </div>
+            <div class="live-route">
+              <dt>9903 · Client 委派</dt>
+              <dd>网关内 Agent 自行调用 Luna 和阿里 TTS。Live 和 Agent 共享单路下行，状态机负责切换。</dd>
+            </div>
+          </dl>
+          <p class="verification"><strong>浏览器实拨 · 2026-11-19</strong> 同一通电话完成四轮。录音确认「嗯」后继续读清单，改口触发委派后停播，新 Agent 改到星期日并添加门口先打电话的备注。改约起声到新委派 4.11 秒，浏览器约 30 毫秒内停掉旧音。新委派到新 Agent 音轨标记到达约 10.42 秒。</p>
+          <p class="verification"><strong>候选版功能回归 · 2026-11-21</strong> 9903 实拨四轮通过。同一轮收到连续委派时，拨测页按最新委派检查播放标记、有声返听和播报完成事件。</p>
+          <p class="notes-source browser-links">
+            <a href="#browser">浏览器拨测链路</a>
+            <a href="#interrupt">网关插话与打断</a>
+            <a href="./diagrams/live-client.mmd?v=7e9b666" download>Mermaid 源码</a>
+            <a href="https://developers.openai.com/api/docs/guides/live-delegation?delegation-mode=client#configure-client-delegation">OpenAI Client 委派指南 ↗</a>
+          </p>
+        </article>
+        <article class="browser-notes" id="browser-notes" data-figures="browser interrupt" aria-labelledby="browser-flow-heading" hidden>
+          <section data-figures="interrupt" aria-labelledby="interrupt-browser-heading" hidden>
+            <header class="notes-heading">
+              <h3 id="interrupt-browser-heading">浏览器拨测链路</h3>
+              <a href="#browser">打开链路图并缩放 ↗</a>
+            </header>
+            <p class="shared-path">浏览器插话先经 WebRTC 和 RTP 到达网关。9903 的播放状态机收到新委派后清理旧 Agent 队列。<a href="#live-client">查看 9903 的打断和播放交接</a></p>
+            <div class="viewport browser-context-viewport" role="region" aria-label="浏览器拨测链路图，可横向滚动" tabindex="0">
+              <img src="./diagrams/browser.svg?v=dual-switch" loading="lazy" alt="Chrome 信令经 Nginx，音频直连所选交换机。FreeSWITCH 和 RustPBX 均按被叫桥接到语音中控 5070。">
+            </div>
+          </section>
+          <h3 id="browser-flow-heading">一通电话怎样建立和结束</h3>
+          <ol class="call-flow">
+            <li><strong>发起呼叫。</strong> SIP.js 经 Nginx 连接所选入口。FreeSWITCH 用 <code>/mjsip-call-test/sip</code>，本机转发到独立监听 <code>15966</code>，默认配置为 <code>15066</code>。RustPBX 用 <code>/mjsip-call-test/sip-rustpbx</code> 转发到 <code>15866/ws</code>，注册成功后再拨号。两条路径都把分机号保留在发往 <code>5070</code> 的 SIP Request-URI 中。</li>
+            <li><strong>应答与协商。</strong> MjSIP 接到 <code>INVITE</code> 后把端口分配和媒体初始化交给建呼工作池。媒体和语音后端满足接通条件后，信令线程回复 <code>200 OK + SDP</code>。两段 SIP 对话的应答分别由 <code>ACK</code> 确认。语音中控将接通通知与保活设置投递给该通话的媒体回调线程。媒体地址和端口由各自的 SDP 协商。浏览器侧通过 ICE 和 DTLS 建立加密音频，电话侧用 G.711 RTP，RTCP 使用 RTP 端口加一。</li>
+            <li><strong>收音与返听。</strong> Media Core 把电话 RTP 解码为 8 kHz PCM，再按分机模式交给回声 Agent、级联识别、Live 或 MOSS。返回的音频按 20 ms 编码发出 RTP，经所选交换机的 WebRTC 返回浏览器。音量滑块调节最后的远端音轨播放。</li>
+            <li><strong>取消或挂断。</strong> 应答前通过 <code>CANCEL</code> 取消呼叫，接通后通过 <code>BYE</code> 挂断。网关先关闭 RTP／RTCP，再完成关联语音连接和任务的清理。拨测页释放音轨并停止统计。</li>
+          </ol>
+          <p class="shared-path"><strong>RustPBX 的电话腿</strong>由本机 UDP 15861 适配出向 SIP offer。语音中控按隐式 RTP+1 接收 RTCP，DTMF 保留 8 kHz。音频与 RTCP 在 RustPBX 和中控之间直传。浏览器使用 RustPBX 实际网卡的 ICE 候选。</p>
+          <p class="verification"><strong>分段观测</strong> 拨测页的包数、丢包和抖动来自浏览器与所选交换机的 WebRTC。电话侧可用网关会话的 <code>local_rtp_address</code> 与 <code>remote_rtp_address</code> 对照抓包。FreeSWITCH 当前独立入口的 RTP 池为 <code>38900–38979</code>，RustPBX 的 RTP 与 WebRTC 池分别为 <code>38700–38799</code> 与 <code>38800–38899</code>。</p>
+          <p class="notes-source browser-links">
+            <a href="#sip">SIP 建链与 SDP</a>
+            <a href="#rtp">双向 RTP 与 PCM</a>
+            <a href="#cascade">9900 级联与 9902 委托</a>
+            <a href="./diagrams/browser.mmd" download>Mermaid 源码</a>
+            <a href="/mjsip-call-test/">打开拨测站 ↗</a>
+          </p>
+        </article>
+        <article class="browser-notes" data-figures="overview browser" aria-labelledby="routes-heading" hidden>
+          <header class="notes-heading">
+            <h3 id="routes-heading">九条拨测分机</h3>
+            <a href="/mjsip-call-test/">打开拨测页 ↗</a>
+          </header>
+          <p class="shared-path">九条分机共用 SIP/UDP 5070、HTTP 8088 和 RTP/RTCP 40000–40199。语音中控按 SIP 被叫区分分机，各通话的媒体端口由 SDP 协商。语音网关提供 HTTP/WebSocket 18120。</p>
+          <dl class="route-grid">
+            <div>
+              <dt><span>9900</span> <a href="#cascade">业务复述</a></dt>
+              <dd><code>streaming-cascade</code></dd>
+              <dd>腾讯 ASR → 本机 JSON-RPC / NDJSON → 阿里普通 TTS。</dd>
+            </div>
+            <div>
+              <dt><span>9901</span> <a href="#agent">PCM 回声</a></dt>
+              <dd><code>external</code></dd>
+              <dd><code>echo-agent.mjs</code> 轮询 <code>GET /v1/sessions</code> 发现活动通话，再经媒体 WebSocket 原样回送 8 kHz PCM。</dd>
+            </div>
+            <div>
+              <dt><span>9902</span> <a href="#cascade">Live 托管委派</a></dt>
+              <dd><code>openai-live</code></dd>
+              <dd>Live 收发语音，托管 Responses 调用 Luna，Live 读回结果。</dd>
+            </div>
+            <div>
+              <dt><span>9903</span> <a href="#live-client">Live Client 委派</a></dt>
+              <dd><code>openai-live-client</code></dd>
+              <dd>Live 负责对话与发出委派，网关 Agent 调 Luna 并用阿里 TTS 播报。</dd>
+            </div>
+            <div>
+              <dt><span>9904</span> <a href="#order">模拟订单查询</a></dt>
+              <dd><code>order-lookup</code></dd>
+              <dd>按键或口述后 6 位／完整 13 位，由网关内置逻辑查询并播报。</dd>
+            </div>
+            <div>
+              <dt><span>9905</span> <a href="#interpretation">MOSS 电话同传</a></dt>
+              <dd><code>moss-interpret</code></dd>
+              <dd>每通选择语言对，返听译音，页面按通话轮询双语字幕。</dd>
+            </div>
+            <div>
+              <dt><span>9910</span> <a href="#compatibility">OpenAI 复述</a></dt>
+              <dd><code>streaming-cascade</code></dd>
+              <dd>对照 9900，ASR 和 TTS 经 18120，业务仍由本机回读。</dd>
+            </div>
+            <div>
+              <dt><span>9913</span> <a href="#compatibility">OpenAI 委派播报</a></dt>
+              <dd><code>openai-live-client</code></dd>
+              <dd>对照 9903，Agent 的 TTS 经 18120，GPT-Live 和 Luna 仍直连。</dd>
+            </div>
+            <div>
+              <dt><span>9914</span> <a href="#compatibility">OpenAI 订单查询</a></dt>
+              <dd><code>order-lookup</code></dd>
+              <dd>对照 9904，口述识别和播报经 18120，查询仍在网关内执行。</dd>
+            </div>
+          </dl>
+        </article>
+        <nav class="page-links" aria-label="前后翻图">
+          <a id="previous" rel="prev" hidden></a>
+          <a id="next" rel="next" hidden></a>
+        </nav>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

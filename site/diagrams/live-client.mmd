@@ -1,0 +1,14 @@
+flowchart LR
+    accTitle: 9903 Live 音频节拍、Client 委派与双路播报
+    U["浏览器用户"] <-->|双向通话| FS["FreeSWITCH"]
+    FS <-->|SIP / RTP| GW["MjSIP + Media Core"]
+    GW -->|用户音频| CLOCK["每条 Live 路由设四个音频调度分片<br/>同一通话固定在一个分片"]
+    CLOCK -->|每 20 ms 发送，恢复时淘汰过期帧| L["GPT-Live"]
+    L -->|Live 语音| P["每通电话的播放状态机"]
+    L -->|Client 委派| C["网关内 Client / Agent<br/>取消旧委派<br/>移除排队任务"]
+    C -->|新委派到达，停旧播报| P
+    C --> R["GPT-6 Luna 生成文本"]
+    R --> T["阿里 TTS 生成语音"]
+    T -->|Agent 语音| P
+    P -->|只放行当前一路| GW
+    P -.->|通过 Client 通知开始、播完或打断| L

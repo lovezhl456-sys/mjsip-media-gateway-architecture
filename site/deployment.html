@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="在 Apple Silicon macOS 部署 FreeSWITCH、RustPBX、语音中控和独立语音网关的命令与验收步骤。">
+  <title>部署方案 · MjSIP 语音中控</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css?v=deployment">
+  <script src="./theme.js?v=deployment" defer></script>
+  <script src="./deployment.js" defer></script>
+</head>
+<body>
+  <header class="bar">
+    <div class="bar-inner">
+      <a class="home" href="./">← 架构图</a>
+      <label class="theme-field">
+        <span>外观</span>
+        <select id="theme" aria-label="外观">
+          <option value="system">跟随系统</option>
+          <option value="light">浅色</option>
+          <option value="dark">深色</option>
+        </select>
+      </label>
+    </div>
+  </header>
+  <main class="deployment">
+    <header class="page-heading">
+      <p class="project">mjsip-media-gateway</p>
+      <h1>部署方案</h1>
+      <p class="deployment-lead">在一台 Apple Silicon Mac 上运行两条浏览器拨测链路。先用 9901 回声确认话路，再用目标机自己的云服务凭据启用业务分机。</p>
+      <nav class="deployment-nav" aria-label="部署页目录">
+        <a href="#quickstart">一键部署</a>
+        <a href="#topology">服务与端口</a>
+        <a href="#full">完整拨测</a>
+        <a href="#verify">验收与停机</a>
+      </nav>
+    </header>
+
+    <section class="deployment-panel" id="quickstart" aria-labelledby="quickstart-title">
+      <h2 id="quickstart-title">一键部署 9901 回声</h2>
+      <p>目标机需具备 Homebrew、Xcode Command Line Tools、网络和本机浏览器。请从项目负责人取得这次配套的四个源码目录，并放在同一工作区。交接只使用审核过的源码，排除 <code>.local/</code>、凭据文件、日志、录音和数据库。拨测项目需包含支持 <code>MJSIP_ECHO_ONLY</code> 的 <code>start.command</code> 和支持管理后台的 RustPBX 启动器。</p>
+      <ul class="deployment-sources">
+        <li><code>mjsip-media-gateway-architecture</code></li>
+        <li><code>mjsip-call-test</code></li>
+        <li><code>mjsip-media-gateway</code></li>
+        <li><code>speech-compat-gateway</code></li>
+      </ul>
+      <p>在四个目录的共同父目录执行。目标机首次运行会补齐工具，从公开上游获取 Media Core、MjSIP 和 RustPBX 0.5.0 所需源码，并按需构建。使用已有制品时请确认其与源代码匹配。要重建 Java 制品，在命令前加 <code>VOICE_REBUILD=1</code>。</p>
+      <div class="command-block">
+        <div class="command-heading"><span>在工作区根目录运行</span><button type="button" data-copy="echo-command" hidden>复制命令</button></div>
+        <pre><code id="echo-command">bash mjsip-media-gateway-architecture/site/deploy-voice.sh echo</code></pre>
+      </div>
+      <p>脚本以当前用户运行，启动独立 Nginx、同机语音中控、回声 Agent、FreeSWITCH、RustPBX 和 SDP 适配进程。HTTP 和 SIP 信令使用回环地址。FreeSWITCH 的浏览器媒体腿使用目标机默认网卡的 IPv4 地址，可用 <code>BROWSER_RTP_IP</code> 覆盖。RustPBX 从目标机网卡收集 ICE 候选。遇到端口占用时脚本会退出。</p>
+      <p class="deployment-links"><a href="./deploy-voice.sh" download>下载部署脚本 ↓</a><a href="/mjsip-call-test/?route=9901#call-heading">打开 9901 拨测 ↗</a></p>
+    </section>
+
+    <section class="deployment-panel" id="topology" aria-labelledby="topology-title">
+      <h2 id="topology-title">服务与端口</h2>
+      <p>浏览器经 Nginx 转发 SIP WebSocket，按选中的交换机接入语音中控。两条路径共用 SIP/UDP 5070。以下是新机器的一键部署端口。</p>
+      <div class="port-table" tabindex="0" role="region" aria-label="服务与端口表">
+        <table>
+          <thead><tr><th scope="col">服务</th><th scope="col">启动方式</th><th scope="col">目标机端口</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Nginx</th><td>前台进程，托管架构和拨测静态页，代理 SIP WebSocket、探针和字幕</td><td>TCP 8080</td></tr>
+            <tr><th scope="row">FreeSWITCH 1.11.3</th><td>Homebrew 原生制品，由 <code>start.command</code> 生成 Sofia 和拨号计划并启动</td><td>SIP 15060 / 15061，WS 15066，UDP 媒体 37200–37279</td></tr>
+            <tr><th scope="row">RustPBX 0.5.0</th><td><code>start-rustpbx.command</code> 启动原生进程和 Python SDP 适配，配置与 SQLite 保存在目标机</td><td>SIP/UDP 15860，适配 UDP 15861，HTTP/WS 15866，UDP 媒体 38700–38899</td></tr>
+            <tr><th scope="row">语音中控</th><td>Java 17 Spring Boot JAR。MjSIP 与 RestComm Media Core 随 JAR 构建</td><td>SIP/UDP 5070，HTTP 8088，RTP/RTCP 40000–40199</td></tr>
+            <tr><th scope="row">独立语音网关</th><td>完整模式另启 Java 17，供 9910、9913、9914 使用腾讯 ASR / 阿里 TTS 的兼容协议</td><td>HTTP/WS 18120</td></tr>
+            <tr><th scope="row">本地业务和回声</th><td>Node.js 回声 Agent 连接中控。完整模式另启动 Python 模拟复述 HTTP 服务</td><td>回声连接 8088，复述服务由系统动态分配回环端口</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>日常拨测入口曾使用同版本的独立 FreeSWITCH 15966 实例。新机器使用仓库启动器的标准 15066，Nginx 转发与它配套。</p>
+      <p class="deployment-links"><a href="./#browser">看浏览器链路图 ↗</a><a href="https://formulae.brew.sh/formula/freeswitch">Homebrew FreeSWITCH ↗</a><a href="https://crates.io/crates/rustpbx/0.5.0">RustPBX 0.5.0 ↗</a></p>
+    </section>
+
+    <section class="deployment-panel" id="full" aria-labelledby="full-title">
+      <h2 id="full-title">启用完整拨测</h2>
+      <p>在目标机用自己的账号创建以下 <code>0600</code> 文件。每行填写一个 <code>变量名=值</code>。真实值从目标机的密钥管理工具注入，避免把这些文件交给 Agent 当作上下文或存入版本库。</p>
+      <dl class="deployment-files">
+        <div><dt><code>mjsip-media-gateway/.local/streaming-cascade.env</code></dt><dd><code>TENCENT_ASR_APP_ID</code>、<code>TENCENT_ASR_SECRET_ID</code>、<code>TENCENT_ASR_SECRET_KEY</code>、<code>ALIYUN_NLS_APP_KEY</code>、<code>ALIYUN_AK_ID</code>、<code>ALIYUN_AK_SECRET</code></dd></div>
+        <div><dt><code>mjsip-media-gateway/.local/openai-live.env</code></dt><dd><code>OPENAI_API_KEY</code></dd></div>
+        <div><dt><code>mjsip-media-gateway/.local/moss-realtime.env</code></dt><dd><code>MOSS_API_KEY</code></dd></div>
+        <div><dt><code>speech-compat-gateway/.local/openai-live.env</code></dt><dd><code>OPENAI_API_KEY</code>。独立语音网关会生成供本机进程使用的 <code>.local/compat.env</code>。</dd></div>
+      </dl>
+      <p>结束正在运行的回声部署后，在同一工作区运行下列命令。云端分机需要相应账号已开通服务。</p>
+      <div class="command-block">
+        <div class="command-heading"><span>在工作区根目录运行</span><button type="button" data-copy="full-command" hidden>复制命令</button></div>
+        <pre><code id="full-command">bash mjsip-media-gateway-architecture/site/deploy-voice.sh full</code></pre>
+      </div>
+      <ul class="deployment-routes">
+        <li><strong>9900、9904</strong> 腾讯 ASR 与阿里 TTS，分别用于复述和模拟查单。</li>
+        <li><strong>9902、9903</strong> OpenAI Live 委派，9903 使用阿里 TTS 播报。</li>
+        <li><strong>9905</strong> MOSS 同传，返回译音及字幕。</li>
+        <li><strong>9910、9913、9914</strong> 独立语音网关对照，9913 另使用 OpenAI Live 委派。</li>
+      </ul>
+    </section>
+
+    <section class="deployment-panel" id="verify" aria-labelledby="verify-title">
+      <h2 id="verify-title">验收与停机</h2>
+      <ol class="deployment-checks">
+        <li>在目标机浏览器打开拨测页并允许麦克风访问。选择 FreeSWITCH，拨 9901，确认能听到自己的声音。挂断后切换 RustPBX，重复一次。若 FreeSWITCH 接通后无声，检查 <code>BROWSER_RTP_IP</code> 对应的网卡，并用 RustPBX 拨同一分机对照。</li>
+        <li>挂断后查看会话已清空。完整模式另检查独立语音网关健康，并逐个拨通需要的业务分机。</li>
+        <li>回声和完整模式日志均保存在拨测项目的 <code>.local/deployment.*</code> 与 <code>.local/run.*</code>。RustPBX 管理后台用 <code>http://127.0.0.1:15866/console/</code>，首次使用时在目标机创建管理员。</li>
+        <li>脚本在前台运行。结束拨测后按 <kbd>Ctrl</kbd> + <kbd>C</kbd> 停止本次进程。RustPBX 运行配置和 SQLite 数据保留在目标机。</li>
+      </ol>
+      <div class="command-block">
+        <div class="command-heading"><span>健康与会话检查</span><button type="button" data-copy="check-command" hidden>复制命令</button></div>
+        <pre><code id="check-command">curl -fsS http://127.0.0.1:8088/healthz
+curl -fsS http://127.0.0.1:8088/v1/sessions
+# 仅完整模式
+curl -fsS http://127.0.0.1:18120/healthz</code></pre>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
