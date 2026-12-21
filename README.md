@@ -1,5 +1,7 @@
 # MjSIP 媒体网关架构图
 
+初次克隆可让 DeepSeek Flash 读[架构图维护指南](AGENTS.md)，从任一章节的书签追到目录、源图和浏览器检查。独立看图请用下方「只读架构图」。
+
 [本地架构图](http://127.0.0.1:8080/mjsip-architecture/)已接入 8080 总导航的「工具与看板」。页面外观与总导航共用。Nginx 的 `/opt/homebrew/var/www/mjsip-architecture` 指向本项目 `site/`。
 
 ## 只读架构图
