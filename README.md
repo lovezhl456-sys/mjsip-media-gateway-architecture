@@ -2,6 +2,21 @@
 
 [本地架构图](http://127.0.0.1:8080/mjsip-architecture/)已接入 8080 总导航的「工具与看板」。页面外观与总导航共用。Nginx 的 `/opt/homebrew/var/www/mjsip-architecture` 指向本项目 `site/`。
 
+## 只读架构图
+
+单独查看图纸只需运行 `python3 -m http.server 8000 --bind 127.0.0.1 --directory site`，然后访问[临时阅读页](http://127.0.0.1:8000/)。结束时在终端按 Ctrl+C。总导航、拨测和语音服务需要配套环境，独立阅读时无需启动。
+
+[阅读器 CI](.github/workflows/reader.yml) 在空白 Chromium 中逐张解码 SVG，检查键盘、鼠标、主题、双入口参数和目录失败恢复。固定使用 Git 的首版 `c9a7f40` 目录和书签检查升级兼容性，保留完整历史后可在仓库根目录复跑。
+
+~~~sh
+deps=$(mktemp -d)
+npm install --prefix "$deps" --no-save --no-audit --no-fund --ignore-scripts playwright@1.63.0
+"$deps/node_modules/.bin/playwright" install chromium
+PLAYWRIGHT_MODULE="$deps/node_modules/playwright/index.mjs" python3 -B tests/check_reader.py
+~~~
+
+测试只在临时端口提供静态资源，拨测链接仅验证目标地址和参数。部署文档中的命令需要单独准备媒体中控等项目，测试不会执行这些命令。
+
 ## 浏览器双入口 · 2026-11-21
 
 系统总览和浏览器链路并排显示 FreeSWITCH 与 RustPBX 0.5.0。选择任一入口后，可直接打开该入口的同一拨测分机，两条链路均接入语音中控 SIP/UDP 5070。9910、9913 与 9914 继续使用独立语音网关 18120 的对应兼容接口。 [浏览器链路](http://127.0.0.1:8080/mjsip-architecture/#browser) · [双入口验收](../mjsip-call-test/specs/001-dual-switch-probe/results.md)
